@@ -165,6 +165,7 @@ def get_request_url(
 @shared_task(
     bind=False,
     ignore_result=True,
+    resultrepr_maxsize=0,
     retry_for=(RuntimeError, TimeoutError),
     retry_backoff=True,
     retry_kwargs={"max_retries": 5},
