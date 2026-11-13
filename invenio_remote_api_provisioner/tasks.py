@@ -254,6 +254,31 @@ def send_remote_api_update(
     # task_logger.warning(f"Record: {type(record)}")
     # task_logger.warning(f"Draft: {type(draft)}")
 
+    http_method = get_http_method(identity, record, draft, event_config, **kwargs)
+    record_id = record.get("id") if record else None
+    if not record_id and data:
+        record_id = data.get("slug") or data.get("id")
+
+    # DELETE requires the remote document id; without it the URL becomes
+    # ``.../documents/None`` and the call cannot succeed.
+    if http_method.upper() == "DELETE":
+        search_doc_id = (record or {}).get("custom_fields", {}).get(
+            "kcr:commons_search_recid"
+        )
+        if not search_doc_id and draft:
+            search_doc_id = (draft or {}).get("custom_fields", {}).get(
+                "kcr:commons_search_recid"
+            )
+        if not search_doc_id:
+            task_logger.warning(
+                "Skipping remote API DELETE: no kcr:commons_search_recid "
+                "(service_type=%s service_method=%s record_id=%s)",
+                service_type,
+                service_method,
+                record_id,
+            )
+            return None, None
+
     payload_object = None
     if event_config.get("payload"):
         try:
@@ -280,7 +305,6 @@ def send_remote_api_update(
     request_url = get_request_url(
         identity, endpoint, record, draft, event_config, **kwargs
     )
-    http_method = get_http_method(identity, record, draft, event_config, **kwargs)
     request_headers = get_headers(event_config)
 
     # task_logger.warning("Sending remote api update ************")
@@ -300,7 +324,6 @@ def send_remote_api_update(
         timeout=10,
         headers=request_headers,
     )
-    record_id = record.get("id") if record else None
     log_target = safe_request_target(request_url)
     if response.status_code != 200:  # FIXME: Always 200?
         task_logger.error(
