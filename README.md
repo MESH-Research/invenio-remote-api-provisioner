@@ -1,7 +1,7 @@
 Invenio Remote API Provisioner
 ==============================
 
-Version 0.1.0-dev1
+Version 0.1.1
 
 This extension provides a generic framework for provisioning external APIs with messages when record events occur in InvenioRDM. It allows for custom messages to be sent to external API endpoints when specific operations are performed on deposit records or community records.
 
